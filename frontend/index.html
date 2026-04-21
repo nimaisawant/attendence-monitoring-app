@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance Scanner</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body class="dark-mode">
+
+    <nav class="navbar">
+        <div class="logo">Visage<span>Attendance</span></div>
+        <a href="admin.html" class="nav-btn">Admin Dashboard</a>
+    </nav>
+
+    <div class="container content">
+        <div class="scanner-container">
+            <h1 class="glow-text">Face Scanner Active</h1>
+            <p class="subtitle">Please look directly at the camera to mark your attendance.</p>
+            
+            <div class="video-wrapper">
+                <video id="webcam" autoplay playsinline></video>
+                <div class="scan-overlay"></div>
+                <canvas id="canvas" style="display: none;"></canvas>
+            </div>
+            
+            <div id="status-box" class="status-box idle">
+                <span id="status-icon">⏳</span>
+                <span id="status-text">Waiting to scan...</span>
+            </div>
+            
+            <button id="scan-btn" class="primary-btn">Manual Scan</button>
+        </div>
+    </div>
+
+    <script src="js/scanner.js"></script>
+</body>
+</html>
