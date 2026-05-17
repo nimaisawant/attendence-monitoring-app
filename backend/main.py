@@ -50,19 +50,33 @@ async def register_student(name: str = Form(...), files: List[UploadFile] = File
     
     first_file_path = None
     
+    from io import BytesIO
+    from PIL import Image
+
     for index, file in enumerate(files):
+        # Validate that the file is an actual image
+        content = await file.read()
+        try:
+            img = Image.open(BytesIO(content))
+            img.verify()  # Verifies that it is an image
+        except Exception:
+            raise HTTPException(status_code=400, detail=f"File {file.filename} is not a valid image.")
+        
         file_path = os.path.join(student_dir, f"{index + 1}.jpg")
         if first_file_path is None:
             first_file_path = file_path
             
         with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            buffer.write(content)
+            
+        # Reset file pointer if needed, but we don't read again
+
             
     # Pre-compute representation (optional but speeds up first scan)
     if first_file_path:
         try:
             # We do a 'find' against itself just to force building the pkl cache folder
-            DeepFace.find(img_path=first_file_path, db_path=FACES_DIR, enforce_detection=False)
+            DeepFace.find(img_path=first_file_path, db_path=FACES_DIR, enforce_detection=False, model_name="Facenet512", detector_backend="opencv")
         except Exception as e:
             print("Initial embedding cache skipped:", e)
         
@@ -79,7 +93,7 @@ async def scan_attendance(file: UploadFile = File(...)):
     try:
         # 2. Use DeepFace to find match
         # DeepFace returns a list of pandas dataframes
-        dfs = DeepFace.find(img_path=temp_path, db_path=FACES_DIR, enforce_detection=True)
+        dfs = DeepFace.find(img_path=temp_path, db_path=FACES_DIR, enforce_detection=True, model_name="Facenet512", detector_backend="opencv")
         
         if len(dfs) > 0 and len(dfs[0]) > 0:
             df = dfs[0]
@@ -87,7 +101,15 @@ async def scan_attendance(file: UploadFile = File(...)):
             matched_path = df.iloc[0]['identity']
             
             # Extract student ID assuming the parent folder is the ID
-            student_id = int(os.path.basename(os.path.dirname(matched_path)))
+            parent_folder_name = os.path.basename(os.path.dirname(matched_path))
+            
+            try:
+                student_id = int(parent_folder_name)
+            except ValueError:
+                return JSONResponse(
+                    status_code=400, 
+                    content={"status": "error", "message": f"Face matched an unassigned image. Please make sure images are registered via the UI. Matched file: {os.path.basename(matched_path)}"}
+                )
             
             # 3. Log Attendance
             db = get_db()

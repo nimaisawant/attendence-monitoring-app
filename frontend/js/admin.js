@@ -106,4 +106,4 @@ async function fetchLogs() {
 
 // Initial fetch and interval
 fetchLogs();
-setInterval(fetchLogs, 5000);
+setInterval(fetchLogs, 8000);
